@@ -34,7 +34,9 @@
     <Content Include="www\images\cover.jpg" />
     <Content Include="www\index.html" />
     <Content Include="www\instructions.html" />
+    <Content Include="www\profile.html" />
     <Content Include="www\scheme.html" />
+    <Content Include="www\site.js" />
     <Content Include="www\styles.css" />
     <Content Include="www\team.html" />
     <Content Include="www\test1.html" />

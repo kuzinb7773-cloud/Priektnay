@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Тест — Правила охраны труда</title>
   <link rel="stylesheet" href="styles.css?v=2">
+  <script src="site.js"></script>
 </head>
 <body class="page-tests">
   <header class="site-header">
@@ -15,6 +16,7 @@
         <a href="team.html">Наша команда</a>
         <a href="instructions.html">Инструктаж тесты</a>
         <a href="scheme.html">Схема депо</a>
+        <a href="profile.html">Личный кабинет</a>
       </nav>
     </div>
   </header>
@@ -119,6 +121,41 @@
       inputs.forEach(i => i.disabled = true);
       // disable finish button
       document.getElementById('finish').disabled = true;
+
+      // if user logged in, update onboarding status when test passed
+      const currentUser = localStorage.getItem('currentUser');
+      if (currentUser){
+        if (percent >= 70){
+          // mark onboarding item related to this test as completed
+          fetch('users.json').then(r=>r.json()).then(users=>{
+            const user = users[currentUser];
+            if (!user) return;
+            const onboarding = user.onboarding || [];
+            let changed = false;
+            onboarding.forEach(item => {
+              if (item.title && item.title.toLowerCase().includes('правила охраны труда')){
+                if (!item.completed){ item.completed = true; changed = true; }
+              }
+            });
+            if (changed){
+              // also record stats (timestamp and score)
+              const stat = { test: 'Правила охраны труда', score: percent, ts: Date.now() };
+              fetch('/api/profile/update', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username: currentUser, update: {onboarding, stats: stat}})})
+                .then(r=>r.json()).then(resp=>{
+                  if (resp.ok) {
+                    result.innerHTML += '<div style="margin-top:8px;color:green">Onboarding обновлён: пункт теста отмечен.</div>';
+                  }
+                });
+            } else {
+              result.innerHTML += '<div style="margin-top:8px;color:#666">Пункт уже отмечен или не найден.</div>';
+            }
+          });
+        } else {
+          result.innerHTML += '<div style="margin-top:8px;color:#b60">Тест не пройден — нужно минимум 70% для отметки.</div>';
+        }
+      } else {
+        result.innerHTML += '<div style="margin-top:8px;color:#b60">Войдите в личный кабинет для автоматической отметки в onboarding.</div>';
+      }
     });
   </script>
 </body>

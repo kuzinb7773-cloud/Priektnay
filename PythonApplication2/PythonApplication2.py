@@ -99,7 +99,7 @@ def ensure_site():
       <nav class="nav">
         <a href="index.html">Главная</a>
         <a href="team.html">Наша команда</a>
-        <a href="instructions.html">Инструктаж тесты</a>
+        <a href="instructions.html">Инструктажи, тесты</a>
         <a href="scheme.html">Схема депо</a>
       </nav>
     </div>
