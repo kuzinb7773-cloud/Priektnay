@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Тест — Порядок работы депо</title>
+  <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body class="page-tests">
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="logo">Вагонное депо <span>Самара</span></h1>
+      <nav class="nav top-nav">
+        <a href="index.html">Главная</a>
+        <a href="team.html">Наша команда</a>
+        <a href="instructions.html">Инструктаж тесты</a>
+        <a href="scheme.html">Схема депо</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>Тест — Порядок работы депо</h2>
+    <form id="quiz2">
+      <ol>
+        <li>
+          <p>1. Сколько часов длится рабочая неделя по правилам депо?</p>
+          <label><input type="radio" name="q1" value="40"> 40 часов</label><br>
+          <label><input type="radio" name="q1" value="35"> 35 часов</label><br>
+          <label><input type="radio" name="q1" value="48"> 48 часов</label>
+        </li>
+
+        <li>
+          <p>2. Каково максимальное опоздание, после которого нужно уведомлять мастера?</p>
+          <label><input type="radio" name="q2" value="30"> 30 минут</label><br>
+          <label><input type="radio" name="q2" value="10"> 10 минут</label><br>
+          <label><input type="radio" name="q2" value="60"> 60 минут</label>
+        </li>
+
+        <li>
+          <p>3. Через что осуществляется проход на территорию депо?</p>
+          <label><input type="radio" name="q3" value="kpp"> Контрольно-пропускной пункт (КПП)</label><br>
+          <label><input type="radio" name="q3" value="free"> Свободный проход</label><br>
+          <label><input type="radio" name="q3" value="gate"> Только через ворота</label>
+        </li>
+
+        <li>
+          <p>4. Какой режим передвижения на территории для личного автотранспорта?</p>
+          <label><input type="radio" name="q4" value="permits"> По специальным пропускам и не более 15 км/ч</label><br>
+          <label><input type="radio" name="q4" value="free"> Свободно без ограничений</label><br>
+          <label><input type="radio" name="q4" value="30"> Скорость до 30 км/ч</label>
+        </li>
+
+        <li>
+          <p>5. Кто утверждает график сменности?</p>
+          <label><input type="radio" name="q5" value="boss"> Начальник депо</label><br>
+          <label><input type="radio" name="q5" value="worker"> Любой работник</label><br>
+          <label><input type="radio" name="q5" value="union"> Профсоюз</label>
+        </li>
+
+        <li>
+          <p>6. Каков стандартный перерыв для отдыха и питания?</p>
+          <label><input type="radio" name="q6" value="1h"> 1 час</label><br>
+          <label><input type="radio" name="q6" value="30m"> 30 минут</label><br>
+          <label><input type="radio" name="q6" value="2h"> 2 часа</label>
+        </li>
+
+        <li>
+          <p>7. Как оплачивается работа в праздничные дни?</p>
+          <label><input type="radio" name="q7" value="double"> В двойном размере или дополнительным днем отдыха</label><br>
+          <label><input type="radio" name="q7" value="same"> В обычном размере</label><br>
+          <label><input type="radio" name="q7" value="none"> Не оплачивается</label>
+        </li>
+
+        <li>
+          <p>8. Что фиксируется в табеле учета рабочего времени при опоздании?</p>
+          <label><input type="radio" name="q8" value="late"> Опоздание</label><br>
+          <label><input type="radio" name="q8" value="none"> Ничего</label><br>
+          <label><input type="radio" name="q8" value="absence"> Отсутствие</label>
+        </li>
+
+        <li>
+          <p>9. Как оформляется перевод работника в другую смену в обычных условиях?</p>
+          <label><input type="radio" name="q9" value="written"> С письменного согласия работника и приказом</label><br>
+          <label><input type="radio" name="q9" value="oral"> Устно</label><br>
+          <label><input type="radio" name="q9" value="none"> Без оформления</label>
+        </li>
+
+        <li>
+          <p>10. Что делать при задержке более 30 минут?</p>
+          <label><input type="radio" name="q10" value="notify"> Уведомить мастера или диспетчера</label><br>
+          <label><input type="radio" name="q10" value="ignore"> Ничего не делать</label><br>
+          <label><input type="radio" name="q10" value="leave"> Покинуть место</label>
+        </li>
+      </ol>
+
+      <button type="button" id="finish2">Завершить тест</button>
+    </form>
+
+    <div id="result2" style="display:none;margin-top:20px;padding:12px;background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(11,35,64,0.04)"></div>
+  </main>
+
+  <script>
+    document.getElementById('finish2').addEventListener('click', function(){
+      const answers = { q1: '40', q2: '30', q3: 'kpp', q4: 'permits', q5: 'boss', q6: '1h', q7: 'double', q8: 'late', q9: 'written', q10: 'notify' };
+      let score = 0;
+      const form = document.getElementById('quiz2');
+      const data = new FormData(form);
+      for (const key in answers){
+        if (data.get(key) === answers[key]) score++;
+      }
+      const total = Object.keys(answers).length;
+      const percent = Math.round(score/total*100);
+      const result = document.getElementById('result2');
+      result.style.display = 'block';
+      result.innerHTML = `<strong>Результат: ${score} из ${total} (${percent}%)</strong>`;
+      // disable inputs to prevent changing answers after finish
+      const inputs = form.querySelectorAll('input');
+      inputs.forEach(i => i.disabled = true);
+      // disable finish button
+      document.getElementById('finish2').disabled = true;
+    });
+  </script>
+</body>
+</html>

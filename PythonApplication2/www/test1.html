@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Тест — Правила охраны труда</title>
+  <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body class="page-tests">
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="logo">Вагонное депо <span>Самара</span></h1>
+      <nav class="nav top-nav">
+        <a href="index.html">Главная</a>
+        <a href="team.html">Наша команда</a>
+        <a href="instructions.html">Инструктаж тесты</a>
+        <a href="scheme.html">Схема депо</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>Тест — Правила охраны труда</h2>
+    <form id="quiz">
+      <ol>
+        <li>
+          <p>1. Какой минимальный возраст для допуска к самостоятельной работе в депо?</p>
+          <label><input type="radio" name="q1" value="18"> 18 лет</label><br>
+          <label><input type="radio" name="q1" value="16"> 16 лет</label><br>
+          <label><input type="radio" name="q1" value="21"> 21 год</label>
+        </li>
+
+        <li>
+          <p>2. Какой максимальный вес постоянной ручной переноски для мужчин?</p>
+          <label><input type="radio" name="q2" value="15"> 15 кг</label><br>
+          <label><input type="radio" name="q2" value="30"> 30 кг</label><br>
+          <label><input type="radio" name="q2" value="50"> 50 кг</label>
+        </li>
+
+        <li>
+          <p>3. Что обязателен при подъеме вагона домкратами?</p>
+          <label><input type="radio" name="q3" value="stoppers"> Только домкрат</label><br>
+          <label><input type="radio" name="q3" value="stands"> Надежные подставки (козлы)</label><br>
+          <label><input type="radio" name="q3" value="rope"> Веревочная страховка</label>
+        </li>
+
+        <li>
+          <p>4. Как часто нужно проходить обучение по оказанию первой помощи?</p>
+          <label><input type="radio" name="q4" value="year"> Не реже 1 раза в год</label><br>
+          <label><input type="radio" name="q4" value="month"> Каждый месяц</label><br>
+          <label><input type="radio" name="q4" value="3years"> Не реже 1 раза в 3 года</label>
+        </li>
+
+        <li>
+          <p>5. Что запрещается хранить на рабочем месте вблизи источников огня?</p>
+          <label><input type="radio" name="q5" value="rags"> Промасленную ветошь</label><br>
+          <label><input type="radio" name="q5" value="tools"> Инструмент</label><br>
+          <label><input type="radio" name="q5" value="shoes"> Личные вещи</label>
+        </li>
+
+        <li>
+          <p>6. Какой максимально допустимый вес для женщин при постоянной ручной переноске?</p>
+          <label><input type="radio" name="q6" value="7"> 7 кг</label><br>
+          <label><input type="radio" name="q6" value="10"> 10 кг</label><br>
+          <label><input type="radio" name="q6" value="15"> 15 кг</label>
+        </li>
+
+        <li>
+          <p>7. Какие СИЗ требуются при работе на путях?</p>
+          <label><input type="radio" name="q7" value="vest"> Сигнальный жилет</label><br>
+          <label><input type="radio" name="q7" value="helmet"> Только каска</label><br>
+          <label><input type="radio" name="q7" value="none"> Ничего</label>
+        </li>
+
+        <li>
+          <p>8. Что необходимо сделать перед началом работы с электроинструментом?</p>
+          <label><input type="radio" name="q8" value="check"> Проверить изоляцию и розетки</label><br>
+          <label><input type="radio" name="q8" value="start"> Сразу включить</label><br>
+          <label><input type="radio" name="q8" value="ignore"> Игнорировать</label>
+        </li>
+
+        <li>
+          <p>9. Где можно курить на территории депо?</p>
+          <label><input type="radio" name="q9" value="designated"> Только в специально отведенных местах</label><br>
+          <label><input type="radio" name="q9" value="anywhere"> Везде</label><br>
+          <label><input type="radio" name="q9" value="nearfuel"> Рядом с легковоспламеняющимися жидкостями</label>
+        </li>
+
+        <li>
+          <p>10. Что делать при несчастном случае на рабочем месте?</p>
+          <label><input type="radio" name="q10" value="help"> Оказать первую помощь и сообщить руководству</label><br>
+          <label><input type="radio" name="q10" value="hide"> Скрыть случившееся</label><br>
+          <label><input type="radio" name="q10" value="continue"> Продолжить работать</label>
+        </li>
+      </ol>
+
+      <button type="button" id="finish">Завершить тест</button>
+    </form>
+
+    <div id="result" style="display:none;margin-top:20px;padding:12px;background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(11,35,64,0.04)"></div>
+  </main>
+
+  <script>
+    document.getElementById('finish').addEventListener('click', function(){
+      const answers = { q1: '18', q2: '15', q3: 'stands', q4: 'year', q5: 'rags', q6: '7', q7: 'vest', q8: 'check', q9: 'designated', q10: 'help' };
+      let score = 0;
+      const form = document.getElementById('quiz');
+      const data = new FormData(form);
+      for (const key in answers){
+        if (data.get(key) === answers[key]) score++;
+      }
+      const total = Object.keys(answers).length;
+      const percent = Math.round(score/total*100);
+      const result = document.getElementById('result');
+      result.style.display = 'block';
+      result.innerHTML = `<strong>Результат: ${score} из ${total} (${percent}%)</strong>`;
+      // disable inputs to prevent changing answers after finish
+      const inputs = form.querySelectorAll('input');
+      inputs.forEach(i => i.disabled = true);
+      // disable finish button
+      document.getElementById('finish').disabled = true;
+    });
+  </script>
+</body>
+</html>

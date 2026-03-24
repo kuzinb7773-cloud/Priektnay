@@ -1,0 +1,68 @@
+*{box-sizing:border-box}body{font-family:Inter,system-ui,Arial,Helvetica,sans-serif;margin:0;color:#222;background:linear-gradient(180deg,#eaf2fb 0%, #f6f7fb 100%);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}a{color:#1565c0;text-decoration:none}header.site-header{background:transparent;color:#0b2340;padding:18px 0}header .container{max-width:1100px;margin:0 auto;padding:0 20px}header.header-inner{display:flex;align-items:center;justify-content:space-between}h1.logo{margin:0;font-size:22px;color:#07223b}h1.logo span{color:#1565c0}nav.top-nav a{margin-left:18px;color:#07223b;font-weight:600;padding:6px 8px;border-radius:6px}nav.top-nav a:hover{background:rgba(11,35,64,0.05)}main .container{max-width:1100px;margin:0 auto;padding:40px 20px}section.hero{padding:36px;border-radius:12px;margin-top:20px;display:block}section.hero .hero-inner{display:flex;gap:20px;align-items:flex-start;justify-content:space-between} .hero-text{flex:1;background:linear-gradient(180deg,#ffffff 0%, #fbfdff 100%);padding:36px;border-radius:12px;box-shadow:0 12px 36px rgba(11,35,64,0.06)}section.hero h2{margin-top:0;font-size:36px;color:#07223b;margin-bottom:12px}p.lead{font-size:18px;line-height:1.7;color:#34495e;margin-top:8px} .contact-card{width:280px;background:#fff;padding:18px;border-radius:12px;box-shadow:0 8px 24px rgba(11,35,64,0.06);border:1px solid rgba(12,23,56,0.04)} .contact-card h4{margin:0 0 8px 0;color:#07223b} .contact-card p{margin:6px 0;color:#34495e}section.team{margin-top:30px}section.team h3{margin-bottom:6px}section.team .subtitle{color:#666;margin-bottom:18px} .profiles-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:18px} .profile-card{background:#fff;border-radius:12px;padding:16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(11,35,64,0.04)} .profile-card .avatar{width:74px;height:74px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px;flex:0 0 74px} .profile-info .position{font-weight:700;color:#07223b;margin-bottom:6px} .profile-info .name{font-weight:700;color:#123;font-size:15px;margin-bottom:6px} .profile-info .bio{color:#56687a;font-size:14px;line-height:1.4} .site-footer{padding:18px 0;background:transparent;border-top:1px solid transparent;margin-top:24px;text-align:center;color:#6b7a89}
+
+/* --- New visual improvements --- */
+body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+header.site-header{background:rgba(255,255,255,0.6);backdrop-filter:blur(6px);border-bottom:1px solid rgba(12,23,56,0.04)}
+nav.top-nav a{transition:all .14s ease}
+nav.top-nav a.active{background:#1565c0;color:#fff}
+
+/* Cover image on pages like team */
+.cover{height:220px;border-radius:12px;background-size:cover;background-position:center;margin-bottom:18px;box-shadow:0 12px 36px rgba(11,35,64,0.08)}
+
+/* make profile cards more visual */
+.profile-card{align-items:flex-start;padding:18px;gap:16px}
+.profile-card:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(11,35,64,0.08);transition:all .18s ease}
+.profile-card .avatar{flex:0 0 92px;height:92px;border-radius:12px;overflow:hidden;background:transparent}
+.profile-card .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-info .position{font-size:13px;color:#0b2340;opacity:0.9}
+.profile-info .name{font-size:16px;color:#07223b}
+.profile-info .bio{font-size:14px;color:#47555f}
+
+/* callout subtitle */
+.subtitle{color:#556;max-width:950px}
+
+/* details and tests */
+.instr-summary{font-weight:700}
+.instr-content p, .instr-content li{color:#3b4b56}
+
+/* buttons */
+button{background:#1565c0;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer}
+button:disabled{opacity:0.5;cursor:default}
+
+/* responsive tweaks */
+@media(max-width:700px){.cover{height:140px}.profile-card{flex-direction:row;align-items:center}.profile-card .avatar{flex:0 0 64px;height:64px}}
+
+/* page-specific lateral padding: apply larger side gutters for team and instructions pages */
+.page-team main.container,
+.page-instructions main.container {
+  padding-left: 80px;
+  padding-right: 80px;
+}
+
+/* role list styles */
+.role-list{list-style:decimal;margin:0;padding:0 0 40px 22px;color:#223344}
+.role-item{background:#fff;border-radius:10px;padding:14px;margin:10px 0;box-shadow:0 6px 18px rgba(11,35,64,0.04)}
+
+/* tests list and quiz styles */
+.tests-list ul{padding-left:20px}
+.tests-list a{display:inline-block;padding:10px 14px;background:#fff;border-radius:10px;margin:8px 0;box-shadow:0 8px 24px rgba(11,35,64,0.04);color:#07223b}
+.tests-list{max-width:1100px;margin:0 auto;padding:24px 80px}
+.instr-details{margin-bottom:18px}
+.instr-summary{cursor:pointer;padding:12px 14px;background:#fff;border-radius:10px;display:block;box-shadow:0 8px 24px rgba(11,35,64,0.04);margin-bottom:8px}
+.instr-content{background:#fff;padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(11,35,64,0.04)}
+
+/* page-specific for test pages: apply same side gutters */
+.page-tests main.container{padding-left:80px;padding-right:80px}
+
+/* color variants for avatars */
+.avatar.color1{background:#1565c0}
+.avatar.color2{background:#2e7d32}
+.avatar.color3{background:#ad1457}
+.avatar.color4{background:#ef6c00}
+.avatar.color5{background:#6a1b9a}
+.avatar.color6{background:#00897b}
+.avatar.color7{background:#3949ab}
+.avatar.color8{background:#d32f2f}
+
+/* responsive */
+@media(max-width:900px){section.hero .hero-inner{flex-direction:column}.contact-card{width:100%}.hero-text{order:0}.contact-card{order:1}}
