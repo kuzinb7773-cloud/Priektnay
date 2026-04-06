@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Тест — Правила охраны труда</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script src="site.js"></script>
 </head>
 <body class="page-tests">
@@ -23,7 +26,15 @@
 
   <main class="container">
     <h2>Тест — Правила охраны труда</h2>
-    <form id="quiz">
+
+    <!-- Блок авторизации — виден по умолчанию, скрывается JS если пользователь залогинен -->
+    <div id="auth-gate" style="padding:24px;background:#fff3cd;border:1px solid #ffc107;border-radius:8px;margin-bottom:16px;text-align:center;font-size:1.1em;">
+      <strong>Для прохождения теста необходимо авторизоваться.</strong><br>
+      <a href="profile.html" style="margin-top:12px;display:inline-block;color:#0b2340;font-weight:bold;">Перейти в личный кабинет</a>
+    </div>
+
+    <!-- Форма теста — скрыта по умолчанию, показывается JS если пользователь залогинен -->
+    <form id="quiz" style="display:none">
       <ol>
         <li>
           <p>1. Какой минимальный возраст для допуска к самостоятельной работе в депо?</p>
@@ -103,59 +114,58 @@
   </main>
 
   <script>
+    // Если пользователь залогинен — показать тест, скрыть предупреждение
+    var currentUser = localStorage.getItem('currentUser');
+    if (currentUser) {
+      document.getElementById('auth-gate').style.display = 'none';
+      document.getElementById('quiz').style.display = '';
+    }
+
     document.getElementById('finish').addEventListener('click', function(){
-      const answers = { q1: '18', q2: '15', q3: 'stands', q4: 'year', q5: 'rags', q6: '7', q7: 'vest', q8: 'check', q9: 'designated', q10: 'help' };
-      let score = 0;
-      const form = document.getElementById('quiz');
-      const data = new FormData(form);
-      for (const key in answers){
-        if (data.get(key) === answers[key]) score++;
+      var answers = { q1: '18', q2: '15', q3: 'stands', q4: 'year', q5: 'rags', q6: '7', q7: 'vest', q8: 'check', q9: 'designated', q10: 'help' };
+      var score = 0;
+      var form = document.getElementById('quiz');
+      var fd = new FormData(form);
+      for (var key in answers){
+        if (fd.get(key) === answers[key]) score++;
       }
-      const total = Object.keys(answers).length;
-      const percent = Math.round(score/total*100);
-      const result = document.getElementById('result');
+      var total = Object.keys(answers).length;
+      var percent = Math.round(score / total * 100);
+      var result = document.getElementById('result');
       result.style.display = 'block';
-      result.innerHTML = `<strong>Результат: ${score} из ${total} (${percent}%)</strong>`;
-      // disable inputs to prevent changing answers after finish
-      const inputs = form.querySelectorAll('input');
-      inputs.forEach(i => i.disabled = true);
-      // disable finish button
+      result.innerHTML = '<strong>Результат: ' + score + ' из ' + total + ' (' + percent + '%)</strong>';
+      form.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
       document.getElementById('finish').disabled = true;
 
-      // if user logged in, update onboarding status when test passed
-      const currentUser = localStorage.getItem('currentUser');
-      if (currentUser){
-        if (percent >= 70){
-          // mark onboarding item related to this test as completed
-          fetch('users.json').then(r=>r.json()).then(users=>{
-            const user = users[currentUser];
-            if (!user) return;
-            const onboarding = user.onboarding || [];
-            let changed = false;
-            onboarding.forEach(item => {
-              if (item.title && item.title.toLowerCase().includes('правила охраны труда')){
-                if (!item.completed){ item.completed = true; changed = true; }
-              }
-            });
-            if (changed){
-              // also record stats (timestamp and score)
-              const stat = { test: 'Правила охраны труда', score: percent, ts: Date.now() };
-              fetch('/api/profile/update', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username: currentUser, update: {onboarding, stats: stat}})})
-                .then(r=>r.json()).then(resp=>{
-                  if (resp.ok) {
-                    result.innerHTML += '<div style="margin-top:8px;color:green">Onboarding обновлён: пункт теста отмечен.</div>';
-                  }
-                });
-            } else {
-              result.innerHTML += '<div style="margin-top:8px;color:#666">Пункт уже отмечен или не найден.</div>';
+      // Сохранить результат в профиль
+      if (!currentUser) return;
+      var stat = { test: 'Правила охраны труда', score: percent, ts: Date.now() };
+
+      var xhr1 = new XMLHttpRequest();
+      xhr1.open('GET', '/api/profile/get?username=' + encodeURIComponent(currentUser), true);
+      xhr1.onload = function(){
+        if (xhr1.status !== 200) return;
+        var profileData = JSON.parse(xhr1.responseText);
+        if (!profileData.ok) return;
+        var user = profileData.user;
+        var stats = Array.isArray(user.stats) ? user.stats : [];
+        stats.push(stat);
+        var update = { stats: stats };
+
+        var xhr2 = new XMLHttpRequest();
+        xhr2.open('POST', '/api/profile/update', true);
+        xhr2.setRequestHeader('Content-Type', 'application/json');
+        xhr2.onload = function(){
+          if (xhr2.status === 200) {
+            var resp = JSON.parse(xhr2.responseText);
+            if (resp.ok) {
+              result.innerHTML += '<div style="margin-top:8px;color:green">Результат сохранён в профиле.</div>';
             }
-          });
-        } else {
-          result.innerHTML += '<div style="margin-top:8px;color:#b60">Тест не пройден — нужно минимум 70% для отметки.</div>';
-        }
-      } else {
-        result.innerHTML += '<div style="margin-top:8px;color:#b60">Войдите в личный кабинет для автоматической отметки в onboarding.</div>';
-      }
+          }
+        };
+        xhr2.send(JSON.stringify({ username: currentUser, update: update }));
+      };
+      xhr1.send();
     });
   </script>
 </body>

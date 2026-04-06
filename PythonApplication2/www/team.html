@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>Наша команда — Вагонное депо Самара</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script src="site.js"></script>
 </head>
 <body class="page-team">
@@ -13,7 +14,7 @@
       <h1 class="logo">Вагонное депо <span>Самара</span></h1>
       <nav class="nav top-nav">
         <a href="index.html">Главная</a>
-        <a href="team.html">Наша команда</a>
+        <a href="team.html" class="active">Наша команда</a>
         <a href="instructions.html">Инструктаж тесты</a>
         <a href="scheme.html">Схема депо</a>
         <a href="profile.html">Личный кабинет</a>
@@ -21,10 +22,16 @@
     </div>
   </header>
 
+  <section class="search-panel">
+    <div class="container">
+      <h2 class="search-title">Поиск сотрудника</h2>
+      <input type="text" id="searchInput" class="search-input" placeholder="Введите ФИО сотрудника..." autocomplete="off">
+      <p class="search-hint" id="searchHint"></p>
+    </div>
+  </section>
+
   <main class="container">
-    <div class="cover" style="background-image:url('images/cover.jpg')"></div>
     <h2>Наша команда</h2>
-    <p class="subtitle">Список сотрудников депо — от самых старших к младшим. Ниже — имя, должность и краткое описание обязанностей. Фотографии — заполнители; реальные фото загружайте в <code>www/images/</code>.</p>
 
     <section class="profiles-grid">
       <!-- Each .profile-card represents a role with photo, name and short bio -->
@@ -275,5 +282,41 @@
     </section>
 
   </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 Вагонное депо Самара — Все права защищены</p>
+    </div>
+  </footer>
+
+  <script>
+  (function(){
+    var input = document.getElementById('searchInput');
+    var hint  = document.getElementById('searchHint');
+    var cards = document.querySelectorAll('.profiles-grid .profile-card');
+
+    input.addEventListener('input', function(){
+      var q = input.value.trim().toLowerCase();
+      if(!q){
+        cards.forEach(function(c){ c.style.display = ''; });
+        hint.textContent = '';
+        return;
+      }
+      var found = 0;
+      cards.forEach(function(c){
+        var name = (c.querySelector('.name') || {}).textContent || '';
+        var pos  = (c.querySelector('.position') || {}).textContent || '';
+        var match = name.toLowerCase().indexOf(q) !== -1 || pos.toLowerCase().indexOf(q) !== -1;
+        c.style.display = match ? '' : 'none';
+        if(match) found++;
+      });
+      if(found === 0){
+        hint.textContent = 'Сотрудник не найден';
+      } else {
+        hint.textContent = 'Найдено: ' + found;
+      }
+    });
+  })();
+  </script>
 </body>
 </html>

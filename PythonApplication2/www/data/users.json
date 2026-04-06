@@ -1,0 +1,39 @@
+{
+  "users": {
+    "test": {
+      "password": "test",
+      "full_name": "Тестовый пользователь",
+      "photo": "http://127.0.0.1:8000/images/avatar1.svg",
+      "position": "Инженер",
+      "mentor": "Иванов",
+      "hire_date": "2026-03-31",
+      "onboarding": [
+        {
+          "id": 1,
+          "title": "Пройти инструктаж",
+          "completed": false
+        },
+        {
+          "id": 2,
+          "title": "Знакомство с депо",
+          "completed": false
+        }
+      ],
+      "stats": [
+        {
+          "test": "Правила охраны труда",
+          "score": 0,
+          "ts": 1775413572367
+        }
+      ],
+      "payroll_requests": [
+        {
+          "month": 4,
+          "year": 2026,
+          "status": "В обработке",
+          "ts": 1775500151044
+        }
+      ]
+    }
+  }
+}

@@ -3,9 +3,12 @@ import socketserver
 import webbrowser
 import os
 import sys
+import json
+from urllib import parse
 
-PORT = 8000
+PORT = 8001
 ROOT_DIR = os.path.join(os.path.dirname(__file__), 'www')
+USERS_FILE = os.path.join(ROOT_DIR, 'data', 'users.json')
 
 def ensure_site():
     # create www folder and default pages if missing
@@ -44,7 +47,6 @@ def ensure_site():
   </header>
   <main class="container">
     <h2>Наша команда</h2>
-    <p>Страница в разработке — здесь будет информация о сотрудниках.</p>
   </main>
 </body>
 </html>
@@ -106,7 +108,6 @@ def ensure_site():
   </header>
   <main class="container">
     <h2>Схема депо</h2>
-    <p>Здесь будет схема депо. Пока — заглушка.</p>
   </main>
 </body>
 </html>
@@ -118,10 +119,124 @@ def ensure_site():
         with open(styles_path, 'w', encoding='utf-8') as f:
             f.write('/* basic styles */\nbody{font-family:Arial,Helvetica,sans-serif;margin:0;padding:20px}')
 
+    # ensure data/users.json exists with a default test user
+    data_dir = os.path.join(ROOT_DIR, 'data')
+    os.makedirs(data_dir, exist_ok=True)
+    if not os.path.isfile(USERS_FILE):
+        default = {
+            "users": {
+                "test": {
+                    "password": "test",
+                    "full_name": "Тестовый пользователь",
+                    "photo": "images/avatar1.svg",
+                    "position": "Инженер",
+                    "mentor": "Иванов",
+                    "hire_date": "2020-01-01",
+                    "onboarding": [
+                        {"id": 1, "title": "Пройти инструктаж", "completed": False},
+                        {"id": 2, "title": "Знакомство с депо", "completed": False},
+                        {"id": 3, "title": "Пройти тесты", "completed": False}
+                    ],
+                    "stats": [],
+                    "payroll_requests": []
+                }
+            }
+        }
+        with open(USERS_FILE, 'w', encoding='utf-8') as f:
+            json.dump(default, f, ensure_ascii=False, indent=2)
+
+def _load_users():
+    try:
+        with open(USERS_FILE, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return {"users": {}}
+
+def _save_users(data):
+    with open(USERS_FILE, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+class APIHandler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+        super().end_headers()
+
+    def send_json(self, obj, status=200):
+        s = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(s)))
+        self.end_headers()
+        self.wfile.write(s)
+
+    def do_GET(self):
+        parsed = parse.urlparse(self.path)
+        if parsed.path == '/api/profile/get':
+            qs = parse.parse_qs(parsed.query)
+            username = qs.get('username', [''])[0]
+            try:
+                data = _load_users()
+                user = data.get('users', {}).get(username)
+                if not user:
+                    self.send_json({'ok': False}, status=404)
+                    return
+                # do not expose password
+                user_copy = {k: v for k, v in user.items() if k != 'password'}
+                self.send_json({'ok': True, 'user': user_copy})
+            except Exception:
+                self.send_json({'ok': False}, status=500)
+            return
+        # default to serving static files
+        return super().do_GET()
+
+    def do_POST(self):
+        parsed = parse.urlparse(self.path)
+        if parsed.path == '/api/login':
+            length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(length).decode('utf-8') if length else ''
+            try:
+                payload = json.loads(body or '{}')
+                username = payload.get('username')
+                password = payload.get('password')
+                data = _load_users()
+                user = data.get('users', {}).get(username)
+                if user and user.get('password') == password:
+                    self.send_json({'ok': True})
+                else:
+                    self.send_json({'ok': False})
+            except Exception:
+                self.send_json({'ok': False}, status=500)
+            return
+
+        if parsed.path == '/api/profile/update':
+            length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(length).decode('utf-8') if length else ''
+            try:
+                payload = json.loads(body or '{}')
+                username = payload.get('username')
+                update = payload.get('update', {})
+                data = _load_users()
+                users = data.setdefault('users', {})
+                user = users.setdefault(username, {})
+                # merge update fields (do not overwrite password unless provided)
+                for k, v in update.items():
+                    user[k] = v
+                users[username] = user
+                data['users'] = users
+                _save_users(data)
+                self.send_json({'ok': True})
+            except Exception:
+                self.send_json({'ok': False}, status=500)
+            return
+
+        return super().do_POST()
+
+
 def run_server(port=PORT):
     ensure_site()
     os.chdir(ROOT_DIR)
-    handler = http.server.SimpleHTTPRequestHandler
+    handler = APIHandler
     with socketserver.TCPServer(("127.0.0.1", port), handler) as httpd:
         url = f"http://127.0.0.1:{port}/"
         print(f"Serving at {url} (press Ctrl-C to stop)")
@@ -141,3 +256,4 @@ if __name__ == '__main__':
     except Exception:
         port = PORT
     run_server(port)
+    
