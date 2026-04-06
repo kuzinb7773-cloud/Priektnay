@@ -305,8 +305,7 @@
       var found = 0;
       cards.forEach(function(c){
         var name = (c.querySelector('.name') || {}).textContent || '';
-        var pos  = (c.querySelector('.position') || {}).textContent || '';
-        var match = name.toLowerCase().indexOf(q) !== -1 || pos.toLowerCase().indexOf(q) !== -1;
+        var match = name.toLowerCase().indexOf(q) !== -1;
         c.style.display = match ? '' : 'none';
         if(match) found++;
       });

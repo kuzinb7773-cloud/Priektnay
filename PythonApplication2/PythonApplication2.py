@@ -233,13 +233,30 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
         return super().do_POST()
 
 
+def _get_local_ip():
+    """Определяем IP адрес в локальной сети (WiFi / Ethernet)."""
+    import socket
+    try:
+        # Создаём UDP-сокет и «подключаемся» к внешнему адресу —
+        # ОС сама выберет правильный сетевой интерфейс (WiFi).
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return socket.gethostbyname(socket.gethostname())
+
+
 def run_server(port=PORT):
     ensure_site()
     os.chdir(ROOT_DIR)
     handler = APIHandler
-    with socketserver.TCPServer(("127.0.0.1", port), handler) as httpd:
+    with socketserver.TCPServer(("0.0.0.0", port), handler) as httpd:
+        local_ip = _get_local_ip()
         url = f"http://127.0.0.1:{port}/"
         print(f"Serving at {url} (press Ctrl-C to stop)")
+        print(f"Для других устройств в сети: http://{local_ip}:{port}/")
         try:
             webbrowser.open(url)
         except Exception:
