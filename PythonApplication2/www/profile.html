@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Личный кабинет — Вагонное депо Самара</title>
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
+  <script src="site.js"></script>
 </head>
 <body class="page-tests">
   <header class="site-header">
@@ -102,6 +103,11 @@
           <div class="stats-section">
             <h4>Статистика выполнения</h4>
             <div id="stats" class="stats-card"></div>
+          </div>
+
+          <div class="test-summary-section" style="margin-bottom:32px">
+            <h4>Лучшие результаты по тестам</h4>
+            <div id="test-summary" class="test-summary-grid"></div>
           </div>
 
           <div class="history-section">
@@ -306,6 +312,38 @@
       `;
     }
 
+    function renderTestSummary(stats){
+      const container = document.getElementById('test-summary');
+      const tests = [
+        {name: 'Правила охраны труда', icon: '📝'},
+        {name: 'Порядок работы депо', icon: '⚙️'},
+        {name: 'Пожарная безопасность', icon: '🔥'}
+      ];
+      if(!stats || !stats.length){
+        container.innerHTML = '<p style="color:#666">Тесты ещё не пройдены</p>';
+        return;
+      }
+      container.innerHTML = tests.map(t => {
+        const results = stats.filter(s => s.test === t.name);
+        const best = results.length ? Math.max(...results.map(r => r.score)) : null;
+        const attempts = results.length;
+        const passed = best !== null && best >= 80;
+        const statusClass = best === null ? 'not-taken' : (passed ? 'passed' : 'not-passed');
+        const statusText = best === null ? 'Не пройден' : (passed ? 'Пройден ✅' : 'Не сдан ❌');
+        return `
+          <div class="test-summary-card ${statusClass}">
+            <div class="test-summary-icon">${t.icon}</div>
+            <div class="test-summary-info">
+              <div class="test-summary-name">${t.name}</div>
+              <div class="test-summary-score">${best !== null ? 'Лучший результат: ' + best + '%' : 'Ещё не пройден'}</div>
+              <div class="test-summary-attempts">${attempts > 0 ? 'Попыток: ' + attempts : ''}</div>
+            </div>
+            <div class="test-summary-status ${statusClass}">${statusText}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderHistory(stats){
       const ul = document.getElementById('stats-list');
       ul.innerHTML = '';
@@ -393,6 +431,7 @@
         // Tasks tab
         renderOnboarding(user.onboarding || []);
         renderStats(user.onboarding || []);
+        renderTestSummary(user.stats || []);
         renderHistory(user.stats || []);
         
         // Accounting tab

@@ -14,3 +14,38 @@ document.addEventListener('DOMContentLoaded', function(){
     }
   }catch(e){console && console.error(e)}
 });
+
+// --- Dark theme toggle ---
+(function(){
+  var STORAGE_KEY = 'theme';
+
+  function applyTheme(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    var btn = document.getElementById('theme-toggle');
+    if(btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+
+  // Apply saved theme BEFORE DOMContentLoaded to avoid flash
+  var saved = localStorage.getItem(STORAGE_KEY) || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+
+  document.addEventListener('DOMContentLoaded', function(){
+    // Create toggle button and insert into header
+    var header = document.querySelector('.header-inner');
+    if(!header) return;
+
+    var btn = document.createElement('button');
+    btn.id = 'theme-toggle';
+    btn.className = 'theme-toggle-btn';
+    btn.title = 'Переключить тему';
+    btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+    btn.addEventListener('click', function(){
+      var current = document.documentElement.getAttribute('data-theme') || 'light';
+      var next = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(STORAGE_KEY, next);
+      applyTheme(next);
+    });
+
+    header.appendChild(btn);
+  });
+})();
