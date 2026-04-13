@@ -13,7 +13,35 @@ document.addEventListener('DOMContentLoaded', function(){
       nav.appendChild(a);
     }
   }catch(e){console && console.error(e)}
+
+  // show/hide instructions link based on auth
+  window.updateInstructionsNav();
 });
+
+// Dynamic "Инструктаж и тесты" link — visible only when logged in
+window.updateInstructionsNav = function(){
+  try{
+    var nav = document.querySelector('.site-header .nav');
+    if(!nav) nav = document.querySelector('.nav');
+    if(!nav) return;
+    var existing = nav.querySelector('a[href="instructions.html"]');
+    var loggedIn = !!localStorage.getItem('currentUser');
+    if(loggedIn && !existing){
+      var a = document.createElement('a');
+      a.href = 'instructions.html';
+      a.textContent = 'Инструктаж и тесты';
+      // insert before "Личный кабинет" link
+      var profileLink = nav.querySelector('a[href="profile.html"]');
+      if(profileLink){
+        nav.insertBefore(a, profileLink);
+      } else {
+        nav.appendChild(a);
+      }
+    } else if(!loggedIn && existing){
+      existing.remove();
+    }
+  }catch(e){console && console.error(e)}
+};
 
 // --- Dark theme toggle ---
 (function(){

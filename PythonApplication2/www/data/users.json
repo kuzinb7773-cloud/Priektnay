@@ -11,7 +11,7 @@
         {
           "id": 1,
           "title": "Пройти инструктаж",
-          "completed": false
+          "completed": true
         },
         {
           "id": 2,

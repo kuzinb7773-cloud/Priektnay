@@ -4,6 +4,7 @@ import webbrowser
 import os
 import sys
 import json
+import subprocess
 from urllib import parse
 
 PORT = 8001
@@ -30,7 +31,7 @@ def ensure_site():
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Наша команда — Вагонное депо Самара</title>
+  <title>Сотрудники — Вагонное депо Самара</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -39,14 +40,14 @@ def ensure_site():
       <h1 class="logo">Вагонное депо <span>Самара</span></h1>
       <nav class="nav">
         <a href="index.html">Главная</a>
-        <a href="team.html">Наша команда</a>
-        <a href="instructions.html">Инструктаж тесты</a>
+        <a href="team.html">Сотрудники</a>
         <a href="scheme.html">Схема депо</a>
+        <a href="profile.html">Личный кабинет</a>
       </nav>
     </div>
   </header>
   <main class="container">
-    <h2>Наша команда</h2>
+    <h2>Сотрудники</h2>
   </main>
 </body>
 </html>
@@ -60,7 +61,7 @@ def ensure_site():
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Инструктаж тесты — Вагонное депо Самара</title>
+  <title>Инструктаж — Вагонное депо Самара</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -69,15 +70,14 @@ def ensure_site():
       <h1 class="logo">Вагонное депо <span>Самара</span></h1>
       <nav class="nav">
         <a href="index.html">Главная</a>
-        <a href="team.html">Наша команда</a>
-        <a href="instructions.html">Инструктаж тесты</a>
+        <a href="team.html">Сотрудники</a>
         <a href="scheme.html">Схема депо</a>
+        <a href="profile.html">Личный кабинет</a>
       </nav>
     </div>
   </header>
   <main class="container">
-    <h2>Инструктаж / Тесты</h2>
-    <p>Временная страница для инструктажей и тестов. Оформим позже.</p>
+    <h2>Инструктаж и тестирование</h2>
   </main>
 </body>
 </html>
@@ -100,9 +100,9 @@ def ensure_site():
       <h1 class="logo">Вагонное депо <span>Самара</span></h1>
       <nav class="nav">
         <a href="index.html">Главная</a>
-        <a href="team.html">Наша команда</a>
-        <a href="instructions.html">Инструктажи, тесты</a>
+        <a href="team.html">Сотрудники</a>
         <a href="scheme.html">Схема депо</a>
+        <a href="profile.html">Личный кабинет</a>
       </nav>
     </div>
   </header>
@@ -237,8 +237,6 @@ def _get_local_ip():
     """Определяем IP адрес в локальной сети (WiFi / Ethernet)."""
     import socket
     try:
-        # Создаём UDP-сокет и «подключаемся» к внешнему адресу —
-        # ОС сама выберет правильный сетевой интерфейс (WiFi).
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
         ip = s.getsockname()[0]
@@ -248,15 +246,52 @@ def _get_local_ip():
         return socket.gethostbyname(socket.gethostname())
 
 
+def _ensure_firewall_rule(port):
+    """Добавляем правило в Брандмауэр Windows, чтобы другие устройства
+    в локальной сети могли подключиться к серверу."""
+    import subprocess
+    rule_name = f"VagonnoeDepo_TCP_{port}"
+    try:
+        # Проверяем, существует ли уже правило
+        check = subprocess.run(
+            ['netsh', 'advfirewall', 'firewall', 'show', 'rule', f'name={rule_name}'],
+            capture_output=True, text=True
+        )
+        if check.returncode == 0 and rule_name in check.stdout:
+            return  # правило уже есть
+        # Создаём правило (требуются права администратора)
+        subprocess.run([
+            'netsh', 'advfirewall', 'firewall', 'add', 'rule',
+            f'name={rule_name}',
+            'dir=in', 'action=allow', 'protocol=TCP',
+            f'localport={port}',
+            'profile=private,public',
+        ], capture_output=True, text=True)
+        print(f"[Firewall] Правило «{rule_name}» добавлено.")
+    except Exception:
+        print(f"[Firewall] Не удалось добавить правило. Запустите от имени Администратора")
+        print(f"           или выполните вручную:")
+        print(f'           netsh advfirewall firewall add rule name="{rule_name}" '
+              f'dir=in action=allow protocol=TCP localport={port}')
+
+
+class ReusableTCPServer(socketserver.TCPServer):
+    allow_reuse_address = True
+
+
 def run_server(port=PORT):
     ensure_site()
     os.chdir(ROOT_DIR)
+    _ensure_firewall_rule(port)
     handler = APIHandler
-    with socketserver.TCPServer(("0.0.0.0", port), handler) as httpd:
+    with ReusableTCPServer(("0.0.0.0", port), handler) as httpd:
         local_ip = _get_local_ip()
         url = f"http://127.0.0.1:{port}/"
-        print(f"Serving at {url} (press Ctrl-C to stop)")
-        print(f"Для других устройств в сети: http://{local_ip}:{port}/")
+        print(f"\nServing at {url} (press Ctrl-C to stop)")
+        print(f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+        print(f"  Для других устройств в сети (WiFi):")
+        print(f"  → http://{local_ip}:{port}/")
+        print(f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n")
         try:
             webbrowser.open(url)
         except Exception:
