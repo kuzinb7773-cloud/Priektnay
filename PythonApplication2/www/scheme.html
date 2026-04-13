@@ -4,8 +4,156 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Схема депо — Вагонное депо Самара</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
   <script src="site.js"></script>
+  <style>
+    .scheme-viewer{
+      position:relative;
+      background:var(--bg-card);
+      border-radius:12px;
+      box-shadow:var(--shadow-md);
+      overflow:hidden;
+      margin-top:20px;
+    }
+    .scheme-toolbar{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:12px 16px;
+      background:var(--bg-card-alt);
+      border-bottom:1px solid var(--border-color);
+      flex-wrap:wrap;
+    }
+    .scheme-toolbar button{
+      width:36px;height:36px;
+      border:1px solid var(--border-color);
+      border-radius:8px;
+      background:var(--bg-card);
+      color:var(--text-primary);
+      font-size:18px;
+      cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      transition:background 0.2s;
+    }
+    .scheme-toolbar button:hover{background:var(--hover-bg)}
+    .scheme-toolbar .zoom-label{
+      font-size:13px;
+      color:var(--text-secondary);
+      min-width:48px;
+      text-align:center;
+    }
+    .scheme-toolbar .sep{
+      width:1px;height:24px;
+      background:var(--border-color);
+      margin:0 4px;
+    }
+    .scheme-toolbar .hint{
+      font-size:13px;
+      color:var(--text-secondary);
+      margin-left:auto;
+    }
+    .scheme-viewport{
+      position:relative;
+      overflow:hidden;
+      cursor:grab;
+      height:70vh;
+      min-height:400px;
+      background:#e8e8e8;
+    }
+    [data-theme="dark"] .scheme-viewport{background:#1a1c24}
+    .scheme-viewport.grabbing{cursor:grabbing}
+    .scheme-canvas{
+      position:absolute;
+      transform-origin:0 0;
+      transition:none;
+    }
+    .scheme-canvas img{
+      display:block;
+      max-width:none;
+      user-select:none;
+      -webkit-user-drag:none;
+    }
+    .scheme-overlay{
+      position:absolute;
+      top:0;left:0;
+      width:100%;height:100%;
+      pointer-events:none;
+    }
+    .hotspot{
+      position:absolute;
+      pointer-events:auto;
+      width:26px;height:26px;
+      margin-left:-13px;margin-top:-13px;
+      border-radius:50%;
+      background:rgba(25,118,210,0.75);
+      border:2px solid #fff;
+      color:#fff;
+      font-size:11px;
+      font-weight:700;
+      display:flex;align-items:center;justify-content:center;
+      cursor:pointer;
+      transition:transform 0.2s, background 0.2s;
+      box-shadow:0 2px 6px rgba(0,0,0,0.3);
+      z-index:2;
+    }
+    .hotspot:hover{
+      transform:scale(1.3);
+      background:rgba(25,118,210,0.95);
+      z-index:3;
+    }
+    .hotspot.active{
+      background:#d32f2f;
+      transform:scale(1.3);
+      z-index:4;
+    }
+    .scheme-tooltip{
+      display:none;
+      position:fixed;
+      background:var(--bg-card);
+      color:var(--text-primary);
+      border:1px solid var(--border-color);
+      border-radius:10px;
+      padding:14px 18px;
+      box-shadow:0 6px 24px rgba(0,0,0,0.18);
+      z-index:1000;
+      max-width:300px;
+      min-width:180px;
+      pointer-events:none;
+    }
+    .scheme-tooltip.visible{display:block}
+    .scheme-tooltip .tt-num{
+      font-size:13px;
+      color:var(--text-accent);
+      font-weight:700;
+      margin-bottom:4px;
+    }
+    .scheme-tooltip .tt-title{
+      font-size:15px;
+      font-weight:600;
+      margin-bottom:4px;
+    }
+    .scheme-tooltip .tt-desc{
+      font-size:13px;
+      color:var(--text-secondary);
+      line-height:1.5;
+    }
+    .scheme-no-image{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      height:100%;
+      color:var(--text-secondary);
+      text-align:center;
+      padding:40px;
+    }
+    .scheme-no-image .icon{font-size:64px;margin-bottom:16px}
+    .toggle-hotspots{
+      font-size:13px !important;
+      width:auto !important;
+      padding:0 12px !important;
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -20,24 +168,38 @@
     </div>
   </header>
   <main class="container">
-    <h2>Схема депо</h2>
-    
-    <div class="scheme-placeholder">
-      <div class="placeholder-icon">🏭</div>
-      <h3>Схема находится в разработке</h3>
-      <p>Здесь будет размещена интерактивная схема вагонного депо с обозначением всех участков, цехов и производственных зон.</p>
-      
-      <div class="scheme-info">
-        <h4>Основные зоны депо:</h4>
-        <ul>
-          <li>🔧 Ремонтные участки</li>
-          <li>🔍 Пункт технического осмотра (ПТО)</li>
-          <li>⚙️ Колесно-роликовый участок</li>
-          <li>🔩 Участок подготовки и ремонта деталей</li>
-          <li>🏢 Административный корпус</li>
-          <li>🚂 Станция погрузки-выгрузки</li>
-        </ul>
+    <h2>План ремонтного депо</h2>
+
+    <div class="scheme-viewer">
+      <div class="scheme-toolbar">
+        <button id="zoom-in" title="Приблизить">+</button>
+        <button id="zoom-out" title="Отдалить">−</button>
+        <span class="zoom-label" id="zoom-label">100%</span>
+        <div class="sep"></div>
+        <button id="zoom-fit" title="Вписать в экран">⊡</button>
+        <button id="zoom-reset" title="Сбросить (100%)">1:1</button>
+        <div class="sep"></div>
+        <button class="toggle-hotspots" id="toggle-hotspots" title="Показать/скрыть метки">📍 Метки</button>
+        <span class="hint">Колёсико мыши — масштаб · Перетаскивание — перемещение</span>
       </div>
+      <div class="scheme-viewport" id="viewport">
+        <div class="scheme-canvas" id="canvas">
+          <img id="scheme-img" src="images/scheme.png" alt="План ремонтного депо" draggable="false">
+          <div class="scheme-overlay" id="overlay">
+            <!-- hotspots injected by JS -->
+          </div>
+        </div>
+        <div class="scheme-no-image" id="no-image" style="display:none">
+          <div class="icon">🏗️</div>
+          <h3>Изображение схемы не найдено</h3>
+          <p>Сохраните файл плана как <code>images/scheme.png</code></p>
+        </div>
+      </div>
+    </div>
+    <div class="scheme-tooltip" id="tooltip">
+      <div class="tt-num" id="tt-num"></div>
+      <div class="tt-title" id="tt-title"></div>
+      <div class="tt-desc" id="tt-desc"></div>
     </div>
   </main>
 
@@ -46,5 +208,322 @@
       <p>© 2026 Вагонное депо Самара — Все права защищены</p>
     </div>
   </footer>
+
+  <script>
+  (function(){
+    /* ── Zone data (number → name, description) ── */
+    var ZONES = {
+      1:  {n:'Путь №1', d:'Ремонтный путь — участок ТР-3'},
+      2:  {n:'Путь №2', d:'Ремонтный путь — участок ТР-2'},
+      3:  {n:'Путь №3', d:'Ремонтный путь — участок ТР-1 и ТО-3'},
+      4:  {n:'Зона 4', d:''},
+      5:  {n:'Зона 5', d:''},
+      6:  {n:'Зона 6', d:''},
+      7:  {n:'Зона 7', d:''},
+      8:  {n:'Зона 8', d:''},
+      9:  {n:'Зона 9', d:''},
+      10: {n:'Зона 10', d:''},
+      11: {n:'Зона 11', d:''},
+      12: {n:'Зона 12', d:''},
+      13: {n:'Зона 13', d:''},
+      14: {n:'Зона 14', d:''},
+      15: {n:'Зона 15', d:''},
+      16: {n:'Зона 16', d:''},
+      17: {n:'Зона 17', d:''},
+      18: {n:'Зона 18', d:''},
+      19: {n:'Зона 19', d:''},
+      20: {n:'Зона 20', d:''},
+      21: {n:'Зона 21', d:''},
+      22: {n:'Зона 22', d:''},
+      23: {n:'Зона 23', d:''},
+      24: {n:'Зона 24', d:''},
+      25: {n:'Зона 25', d:''},
+      26: {n:'МК (зона 26)', d:''},
+      27: {n:'Зона 27', d:''},
+      28: {n:'Зона 28', d:''},
+      29: {n:'Зона 29', d:''},
+      30: {n:'Зона 30', d:''},
+      31: {n:'Зона 31', d:'Участок ТР-3'},
+      32: {n:'Зона 32', d:''},
+      33: {n:'Зона 33', d:''},
+      34: {n:'Зона 34', d:''},
+      '34a':{n:'Зона 34а', d:''},
+      35: {n:'Зона 35', d:''},
+      36: {n:'Зона 36', d:''},
+      37: {n:'Зона 37', d:''},
+      38: {n:'Зона 38', d:''},
+      39: {n:'Зона 39', d:''},
+      40: {n:'Зона 40', d:''},
+      41: {n:'Зона 41', d:''},
+      42: {n:'Зона 42', d:''},
+      43: {n:'Зона 43', d:''},
+      45: {n:'Зона 45', d:''},
+      46: {n:'Зона 46', d:''},
+      47: {n:'Зона 47', d:''},
+      48: {n:'Зона 48', d:''},
+      49: {n:'Зона 49', d:''},
+      50: {n:'Зона 50', d:''},
+      51: {n:'Зона 51', d:''},
+      52: {n:'Зона 52', d:''},
+      53: {n:'Зона 53', d:''},
+      54: {n:'Зона 54', d:''},
+      55: {n:'Зона 55', d:'Участок ТР-2'}
+    };
+
+    /* ── Hotspot positions (% of image width/height) ── */
+    /* Approximate positions based on the blueprint layout  */
+    /* Format: [zoneId, left%, top%]                        */
+    var SPOTS = [
+      [1,  89, 22],
+      [2,  32, 82],
+      [3,  32, 92],
+      [4,   4,  5], [5,   6,  5], [6,   8,  7],
+      [7,  13,  6],
+      [8,  18,  5], [9,  18,  7], [10, 20,  7],
+      [11, 22,  6],
+      [12, 25,  4], [13, 28,  4],
+      [14, 33,  5], [15, 37,  5], [16, 40,  5],
+      [17, 43,  4], [18, 43,  6],
+      [19, 47,  4], [20, 47,  6],
+      [21, 61, 24],
+      [22, 65, 23], [23, 68, 23],
+      [24, 72, 21], [25, 74, 23],
+      [26, 75, 26],
+      [27, 82, 24], [28, 86, 24], [29, 90, 24],
+      [31, 35, 10],
+      [32,  6, 17],
+      [33, 27, 17],
+      [34, 40, 17], ['34a', 46, 17],
+      [35, 10, 23],
+      [36, 35, 23],
+      [37,  7, 28],
+      [38, 12, 32],
+      [39,  8, 50],
+      [40, 17, 40],
+      [41, 24, 43],
+      [42, 22, 55],
+      [43, 35, 43],
+      [45, 42, 45],
+      [46, 28, 57], [47, 31, 57],
+      [48, 57, 43],
+      [49, 56, 55],
+      [50, 63, 43],
+      [51, 72, 42],
+      [52, 72, 53],
+      [53, 83, 44],
+      [54, 92, 55],
+      [55, 30, 78]
+    ];
+
+    /* ── DOM refs ── */
+    var viewport = document.getElementById('viewport');
+    var canvas   = document.getElementById('canvas');
+    var img      = document.getElementById('scheme-img');
+    var overlay  = document.getElementById('overlay');
+    var tooltip  = document.getElementById('tooltip');
+    var noImage  = document.getElementById('no-image');
+
+    /* ── State ── */
+    var scale = 1, minScale = 0.2, maxScale = 5;
+    var panX = 0, panY = 0;
+    var dragging = false, dragStartX, dragStartY, startPanX, startPanY;
+    var imgW = 0, imgH = 0;
+    var hotspotsVisible = true;
+    var activeSpot = null;
+
+    /* ── Apply transform ── */
+    function applyTransform(){
+      canvas.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+scale+')';
+      document.getElementById('zoom-label').textContent = Math.round(scale*100)+'%';
+    }
+
+    /* ── Build hotspots ── */
+    function buildHotspots(){
+      overlay.innerHTML = '';
+      SPOTS.forEach(function(s){
+        var id = s[0], lp = s[1], tp = s[2];
+        var el = document.createElement('div');
+        el.className = 'hotspot';
+        el.setAttribute('data-zone', id);
+        el.style.left = lp+'%';
+        el.style.top  = tp+'%';
+        el.textContent = id;
+        el.addEventListener('click', function(e){
+          e.stopPropagation();
+          showTooltip(id, e);
+        });
+        el.addEventListener('mouseenter', function(e){
+          showTooltip(id, e);
+        });
+        el.addEventListener('mouseleave', function(){
+          hideTooltip();
+        });
+        overlay.appendChild(el);
+      });
+    }
+
+    /* ── Tooltip ── */
+    function showTooltip(id, e){
+      var z = ZONES[id];
+      if(!z) return;
+      document.getElementById('tt-num').textContent = '№ '+id;
+      document.getElementById('tt-title').textContent = z.n;
+      document.getElementById('tt-desc').textContent = z.d || '';
+      document.getElementById('tt-desc').style.display = z.d ? '' : 'none';
+      tooltip.classList.add('visible');
+
+      // position near cursor
+      var tx = e.clientX + 16;
+      var ty = e.clientY - 10;
+      var tw = tooltip.offsetWidth;
+      var th = tooltip.offsetHeight;
+      if(tx + tw > window.innerWidth - 10) tx = e.clientX - tw - 16;
+      if(ty + th > window.innerHeight - 10) ty = window.innerHeight - th - 10;
+      if(ty < 10) ty = 10;
+      tooltip.style.left = tx+'px';
+      tooltip.style.top  = ty+'px';
+    }
+    function hideTooltip(){
+      tooltip.classList.remove('visible');
+    }
+
+    /* ── Zoom ── */
+    function zoomTo(newScale, cx, cy){
+      if(cx === undefined){ cx = viewport.clientWidth/2; cy = viewport.clientHeight/2; }
+      var oldScale = scale;
+      newScale = Math.max(minScale, Math.min(maxScale, newScale));
+      var ratio = newScale / oldScale;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      scale = newScale;
+      applyTransform();
+    }
+
+    function fitToViewport(){
+      if(!imgW) return;
+      var vw = viewport.clientWidth;
+      var vh = viewport.clientHeight;
+      var s = Math.min(vw / imgW, vh / imgH, 1);
+      scale = s;
+      panX = (vw - imgW * s) / 2;
+      panY = (vh - imgH * s) / 2;
+      applyTransform();
+    }
+
+    /* ── Mouse/touch pan ── */
+    viewport.addEventListener('mousedown', function(e){
+      if(e.button !== 0) return;
+      dragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      startPanX = panX;
+      startPanY = panY;
+      viewport.classList.add('grabbing');
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function(e){
+      if(!dragging) return;
+      panX = startPanX + (e.clientX - dragStartX);
+      panY = startPanY + (e.clientY - dragStartY);
+      applyTransform();
+    });
+    window.addEventListener('mouseup', function(){
+      dragging = false;
+      viewport.classList.remove('grabbing');
+    });
+
+    /* ── Wheel zoom ── */
+    viewport.addEventListener('wheel', function(e){
+      e.preventDefault();
+      var rect = viewport.getBoundingClientRect();
+      var cx = e.clientX - rect.left;
+      var cy = e.clientY - rect.top;
+      var factor = e.deltaY < 0 ? 1.15 : 1/1.15;
+      zoomTo(scale * factor, cx, cy);
+    }, {passive:false});
+
+    /* ── Touch pinch/pan ── */
+    var lastTouchDist = 0, lastTouchCenter = null;
+    viewport.addEventListener('touchstart', function(e){
+      if(e.touches.length === 1){
+        dragging = true;
+        dragStartX = e.touches[0].clientX;
+        dragStartY = e.touches[0].clientY;
+        startPanX = panX; startPanY = panY;
+      }
+      if(e.touches.length === 2){
+        dragging = false;
+        var dx = e.touches[1].clientX - e.touches[0].clientX;
+        var dy = e.touches[1].clientY - e.touches[0].clientY;
+        lastTouchDist = Math.sqrt(dx*dx+dy*dy);
+        lastTouchCenter = {
+          x:(e.touches[0].clientX+e.touches[1].clientX)/2,
+          y:(e.touches[0].clientY+e.touches[1].clientY)/2
+        };
+      }
+    }, {passive:true});
+    viewport.addEventListener('touchmove', function(e){
+      e.preventDefault();
+      if(e.touches.length === 1 && dragging){
+        panX = startPanX + (e.touches[0].clientX - dragStartX);
+        panY = startPanY + (e.touches[0].clientY - dragStartY);
+        applyTransform();
+      }
+      if(e.touches.length === 2 && lastTouchDist){
+        var dx = e.touches[1].clientX - e.touches[0].clientX;
+        var dy = e.touches[1].clientY - e.touches[0].clientY;
+        var dist = Math.sqrt(dx*dx+dy*dy);
+        var factor = dist / lastTouchDist;
+        lastTouchDist = dist;
+        var rect = viewport.getBoundingClientRect();
+        var cx = lastTouchCenter.x - rect.left;
+        var cy = lastTouchCenter.y - rect.top;
+        zoomTo(scale * factor, cx, cy);
+      }
+    }, {passive:false});
+    viewport.addEventListener('touchend', function(){ dragging=false; lastTouchDist=0; });
+
+    /* ── Buttons ── */
+    document.getElementById('zoom-in').addEventListener('click', function(){ zoomTo(scale*1.3); });
+    document.getElementById('zoom-out').addEventListener('click', function(){ zoomTo(scale/1.3); });
+    document.getElementById('zoom-fit').addEventListener('click', fitToViewport);
+    document.getElementById('zoom-reset').addEventListener('click', function(){
+      scale=1; panX=0; panY=0; applyTransform();
+    });
+    document.getElementById('toggle-hotspots').addEventListener('click', function(){
+      hotspotsVisible = !hotspotsVisible;
+      overlay.style.display = hotspotsVisible ? '' : 'none';
+      this.style.opacity = hotspotsVisible ? '1' : '0.5';
+    });
+
+    /* ── Hide tooltip on viewport click ── */
+    viewport.addEventListener('click', hideTooltip);
+
+    /* ── Image load ── */
+    img.addEventListener('load', function(){
+      imgW = img.naturalWidth;
+      imgH = img.naturalHeight;
+      canvas.style.width  = imgW+'px';
+      canvas.style.height = imgH+'px';
+      overlay.style.width  = imgW+'px';
+      overlay.style.height = imgH+'px';
+      buildHotspots();
+      fitToViewport();
+      noImage.style.display = 'none';
+      canvas.style.display = '';
+    });
+    img.addEventListener('error', function(){
+      canvas.style.display = 'none';
+      noImage.style.display = '';
+    });
+
+    /* ── Fit on window resize ── */
+    var resizeTimer;
+    window.addEventListener('resize', function(){
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(fitToViewport, 200);
+    });
+  })();
+  </script>
 </body>
 </html>
