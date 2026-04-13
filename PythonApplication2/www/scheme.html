@@ -153,6 +153,56 @@
       width:auto !important;
       padding:0 12px !important;
     }
+    .edit-btn{
+      font-size:13px !important;
+      width:auto !important;
+      padding:0 12px !important;
+    }
+    .edit-btn.active{
+      background:#d32f2f !important;
+      color:#fff !important;
+      border-color:#d32f2f !important;
+    }
+    .scheme-viewport.edit-mode{cursor:default}
+    .scheme-viewport.edit-mode .hotspot{
+      cursor:move;
+      animation:pulse-edit 1.5s infinite;
+    }
+    .scheme-viewport.edit-mode .hotspot.hs-dragging{
+      background:#d32f2f;
+      transform:scale(1.5);
+      z-index:100;
+      animation:none;
+    }
+    @keyframes pulse-edit{
+      0%,100%{box-shadow:0 0 0 0 rgba(25,118,210,0.5)}
+      50%{box-shadow:0 0 0 8px rgba(25,118,210,0)}
+    }
+    .edit-bar{
+      display:none;
+      padding:10px 16px;
+      background:#fff3cd;
+      color:#856404;
+      border-top:1px solid #ffc107;
+      font-size:13px;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    [data-theme="dark"] .edit-bar{background:#3a3000;color:#ffc107;border-color:#665500}
+    .edit-bar.visible{display:flex}
+    .edit-bar button{
+      padding:4px 14px;
+      border:1px solid var(--border-color);
+      border-radius:6px;
+      background:var(--bg-card);
+      color:var(--text-primary);
+      cursor:pointer;
+      font-size:13px;
+    }
+    .edit-bar button:hover{background:var(--hover-bg)}
+    .edit-bar .save-btn{background:#4caf50;color:#fff;border-color:#4caf50}
+    .edit-bar .save-btn:hover{background:#388e3c}
   </style>
 </head>
 <body>
@@ -180,7 +230,15 @@
         <button id="zoom-reset" title="Сбросить (100%)">1:1</button>
         <div class="sep"></div>
         <button class="toggle-hotspots" id="toggle-hotspots" title="Показать/скрыть метки">📍 Метки</button>
+        <div class="sep"></div>
+        <button class="edit-btn" id="edit-btn" title="Режим расстановки меток">✏️ Расставить метки</button>
         <span class="hint">Колёсико мыши — масштаб · Перетаскивание — перемещение</span>
+      </div>
+      <div class="edit-bar" id="edit-bar">
+        <span>⚠️ <b>Режим редактирования:</b> перетаскивайте метки на правильные позиции</span>
+        <button class="save-btn" id="save-positions">💾 Сохранить позиции</button>
+        <button id="reset-positions">↩️ Сбросить</button>
+        <span id="drag-info" style="margin-left:auto;font-family:monospace"></span>
       </div>
       <div class="scheme-viewport" id="viewport">
         <div class="scheme-canvas" id="canvas">
@@ -270,10 +328,8 @@
       55: {n:'Зона 55', d:'Участок ТР-2'}
     };
 
-    /* ── Hotspot positions (% of image width/height) ── */
-    /* Approximate positions based on the blueprint layout  */
-    /* Format: [zoneId, left%, top%]                        */
-    var SPOTS = [
+    /* ── Default hotspot positions (% of image width/height) ── */
+    var DEFAULT_SPOTS = [
       [1,  89, 22],
       [2,  32, 82],
       [3,  32, 92],
@@ -315,6 +371,20 @@
       [55, 30, 78]
     ];
 
+    /* ── Load saved positions from localStorage or use defaults ── */
+    var STORAGE_KEY = 'scheme_hotspot_positions';
+    var SPOTS;
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      if(saved) {
+        SPOTS = JSON.parse(saved);
+      } else {
+        SPOTS = DEFAULT_SPOTS.map(function(s){ return [s[0], s[1], s[2]]; });
+      }
+    } catch(e) {
+      SPOTS = DEFAULT_SPOTS.map(function(s){ return [s[0], s[1], s[2]]; });
+    }
+
     /* ── DOM refs ── */
     var viewport = document.getElementById('viewport');
     var canvas   = document.getElementById('canvas');
@@ -322,6 +392,8 @@
     var overlay  = document.getElementById('overlay');
     var tooltip  = document.getElementById('tooltip');
     var noImage  = document.getElementById('no-image');
+    var editBar  = document.getElementById('edit-bar');
+    var dragInfo = document.getElementById('drag-info');
 
     /* ── State ── */
     var scale = 1, minScale = 0.2, maxScale = 5;
@@ -329,12 +401,19 @@
     var dragging = false, dragStartX, dragStartY, startPanX, startPanY;
     var imgW = 0, imgH = 0;
     var hotspotsVisible = true;
-    var activeSpot = null;
+    var editMode = false;
+    var hsDragging = null; // hotspot being dragged in edit mode
 
     /* ── Apply transform ── */
     function applyTransform(){
       canvas.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+scale+')';
       document.getElementById('zoom-label').textContent = Math.round(scale*100)+'%';
+    }
+
+    /* ── Find SPOTS index by zone id ── */
+    function findSpotIdx(id){
+      for(var i=0;i<SPOTS.length;i++){ if(String(SPOTS[i][0])===String(id)) return i; }
+      return -1;
     }
 
     /* ── Build hotspots ── */
@@ -348,19 +427,69 @@
         el.style.left = lp+'%';
         el.style.top  = tp+'%';
         el.textContent = id;
-        el.addEventListener('click', function(e){
-          e.stopPropagation();
-          showTooltip(id, e);
-        });
+
+        /* Normal mode: tooltip */
         el.addEventListener('mouseenter', function(e){
+          if(editMode) return;
           showTooltip(id, e);
         });
         el.addEventListener('mouseleave', function(){
+          if(editMode) return;
           hideTooltip();
         });
+        el.addEventListener('click', function(e){
+          e.stopPropagation();
+          if(!editMode) showTooltip(id, e);
+        });
+
+        /* Edit mode: drag start */
+        el.addEventListener('mousedown', function(e){
+          if(!editMode || e.button !== 0) return;
+          e.stopPropagation();
+          e.preventDefault();
+          hsDragging = {el: el, id: id};
+          el.classList.add('hs-dragging');
+          hideTooltip();
+        });
+
         overlay.appendChild(el);
       });
     }
+
+    /* ── Edit mode: mouse move/up for hotspot drag ── */
+    window.addEventListener('mousemove', function(e){
+      if(hsDragging){
+        // Convert screen coords to image-relative %
+        var rect = canvas.getBoundingClientRect();
+        var x = (e.clientX - rect.left) / rect.width * 100;
+        var y = (e.clientY - rect.top)  / rect.height * 100;
+        x = Math.max(0, Math.min(100, x));
+        y = Math.max(0, Math.min(100, y));
+        hsDragging.el.style.left = x+'%';
+        hsDragging.el.style.top  = y+'%';
+        // Update SPOTS array
+        var idx = findSpotIdx(hsDragging.id);
+        if(idx >= 0){
+          SPOTS[idx][1] = Math.round(x*10)/10;
+          SPOTS[idx][2] = Math.round(y*10)/10;
+        }
+        dragInfo.textContent = '№'+hsDragging.id+': '+SPOTS[idx][1]+'%, '+SPOTS[idx][2]+'%';
+        return;
+      }
+      if(!dragging) return;
+      panX = startPanX + (e.clientX - dragStartX);
+      panY = startPanY + (e.clientY - dragStartY);
+      applyTransform();
+    });
+    window.addEventListener('mouseup', function(){
+      if(hsDragging){
+        hsDragging.el.classList.remove('hs-dragging');
+        hsDragging = null;
+        return;
+      }
+      dragging = false;
+      viewport.classList.remove('grabbing');
+    });
 
     /* ── Tooltip ── */
     function showTooltip(id, e){
@@ -371,8 +500,6 @@
       document.getElementById('tt-desc').textContent = z.d || '';
       document.getElementById('tt-desc').style.display = z.d ? '' : 'none';
       tooltip.classList.add('visible');
-
-      // position near cursor
       var tx = e.clientX + 16;
       var ty = e.clientY - 10;
       var tw = tooltip.offsetWidth;
@@ -410,9 +537,9 @@
       applyTransform();
     }
 
-    /* ── Mouse/touch pan ── */
+    /* ── Mouse pan (viewport) ── */
     viewport.addEventListener('mousedown', function(e){
-      if(e.button !== 0) return;
+      if(e.button !== 0 || hsDragging) return;
       dragging = true;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
@@ -420,16 +547,6 @@
       startPanY = panY;
       viewport.classList.add('grabbing');
       e.preventDefault();
-    });
-    window.addEventListener('mousemove', function(e){
-      if(!dragging) return;
-      panX = startPanX + (e.clientX - dragStartX);
-      panY = startPanY + (e.clientY - dragStartY);
-      applyTransform();
-    });
-    window.addEventListener('mouseup', function(){
-      dragging = false;
-      viewport.classList.remove('grabbing');
     });
 
     /* ── Wheel zoom ── */
@@ -483,7 +600,7 @@
     }, {passive:false});
     viewport.addEventListener('touchend', function(){ dragging=false; lastTouchDist=0; });
 
-    /* ── Buttons ── */
+    /* ── Toolbar buttons ── */
     document.getElementById('zoom-in').addEventListener('click', function(){ zoomTo(scale*1.3); });
     document.getElementById('zoom-out').addEventListener('click', function(){ zoomTo(scale/1.3); });
     document.getElementById('zoom-fit').addEventListener('click', fitToViewport);
@@ -494,6 +611,35 @@
       hotspotsVisible = !hotspotsVisible;
       overlay.style.display = hotspotsVisible ? '' : 'none';
       this.style.opacity = hotspotsVisible ? '1' : '0.5';
+    });
+
+    /* ── Edit mode toggle ── */
+    var editBtn = document.getElementById('edit-btn');
+    editBtn.addEventListener('click', function(){
+      editMode = !editMode;
+      editBtn.classList.toggle('active', editMode);
+      editBtn.textContent = editMode ? '✏️ Режим вкл.' : '✏️ Расставить метки';
+      viewport.classList.toggle('edit-mode', editMode);
+      editBar.classList.toggle('visible', editMode);
+      if(!editMode){
+        hideTooltip();
+        dragInfo.textContent = '';
+      }
+    });
+
+    /* ── Save positions ── */
+    document.getElementById('save-positions').addEventListener('click', function(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SPOTS));
+      alert('✅ Позиции меток сохранены!\n\nОни будут применяться при каждом открытии страницы.');
+    });
+
+    /* ── Reset positions to defaults ── */
+    document.getElementById('reset-positions').addEventListener('click', function(){
+      if(!confirm('Сбросить все метки на позиции по умолчанию?')) return;
+      SPOTS = DEFAULT_SPOTS.map(function(s){ return [s[0], s[1], s[2]]; });
+      localStorage.removeItem(STORAGE_KEY);
+      buildHotspots();
+      dragInfo.textContent = 'Сброшено';
     });
 
     /* ── Hide tooltip on viewport click ── */
